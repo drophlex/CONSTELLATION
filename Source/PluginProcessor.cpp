@@ -1,5 +1,6 @@
 // CONSTELLATION — by Polaris Sound Lab (Mérida, Yucatán). Design: Dark Funk Durcal. GPL-3.0
 #include "PluginProcessor.h"
+#include <mutex>
 #include "PluginEditor.h"
 #include "LicenceKey.h"
 #include <juce_cryptography/juce_cryptography.h>
@@ -81,11 +82,14 @@ ConstellationProcessor::ConstellationProcessor()
     slotIndex = Registry::get().claim (this, false);
     if (slotIndex >= 0) { auto& s = Registry::get().slot (slotIndex); s.uuid = uuid; s.name = trackName; }
     publishParams();
+    licence();
+    { static std::atomic<bool> once { false }; if (! once.exchange (true)) licenceCheck.startThread (juce::Thread::Priority::low); }
     startTimerHz (30);
 }
 
 ConstellationProcessor::~ConstellationProcessor()
 {
+    licenceCheck.stopThread (12000);
     stopTimer();
     if (recState.load() != recIdle) stopRecorder();
     if (writerThread != nullptr) writerThread->stopThread (2000);
@@ -842,24 +846,63 @@ ConstellationProcessor::Licence& ConstellationProcessor::licence()
         const double days = (double) (now - first) / 86400000.0;
         l.daysLeft = juce::jmax (0, 30 - (int) std::floor (days));
         if (xml != nullptr && verifyKey (xml->getStringAttribute ("email"), xml->getStringAttribute ("key")))
-        { l.licensed = true; l.owner = normEmail (xml->getStringAttribute ("email")); }
+        { l.owner = normEmail (xml->getStringAttribute ("email")); l.licensed = psl::act::allowed (*xml, "CONSTELLATION", l.owner); }
         return l;
     }();
     return L;
 }
 
-bool ConstellationProcessor::activate (const juce::String& email, const juce::String& key)
+namespace { std::mutex& licenceLock() { static std::mutex m; return m; } }
+
+psl::act::Result ConstellationProcessor::activate (const juce::String& email, const juce::String& key)
 {
-    if (! verifyKey (email, key)) return false;
+    psl::act::Result r;
+    if (! verifyKey (email, key)) { r.status = psl::act::Status::badKey; return r; }
+    const std::lock_guard<std::mutex> g (licenceLock());
     auto f = licenceFile();
     std::unique_ptr<juce::XmlElement> xml (juce::XmlDocument::parse (f));
     if (xml == nullptr) xml = std::make_unique<juce::XmlElement> ("licence");
-    xml->setAttribute ("email", normEmail (email));
-    xml->setAttribute ("key", key.retainCharacters ("0123456789abcdefABCDEF"));
-    f.getParentDirectory().createDirectory();
+    const auto em = normEmail (email), k = key.retainCharacters ("0123456789abcdefABCDEF");
+    r = psl::act::activateOnline (*xml, "CONSTELLATION", em, k);
+    auto& l = licence();
+    if (r.status == psl::act::Status::ok || r.status == psl::act::Status::offline)
+    { xml->setAttribute ("email", em); xml->setAttribute ("key", k); l.owner = em; }
+    f.getParentDirectory().createDirectory(); xml->writeTo (f);
+    l.licensed = (r.status == psl::act::Status::ok || r.status == psl::act::Status::offline) && psl::act::allowed (*xml, "CONSTELLATION", em);
+    l.online = r.status == psl::act::Status::full ? 1 : r.status == psl::act::Status::offline ? 2 : 0;
+    l.others = r.machines;
+    return r;
+}
+
+bool ConstellationProcessor::deactivate()
+{
+    const std::lock_guard<std::mutex> g (licenceLock());
+    auto f = licenceFile();
+    std::unique_ptr<juce::XmlElement> xml (juce::XmlDocument::parse (f));
+    if (xml == nullptr) return false;
+    const auto em = xml->getStringAttribute ("email"), k = xml->getStringAttribute ("key");
+    if (! psl::act::deactivateOnline ("CONSTELLATION", em, k)) return false;
+    for (auto* a : { "email", "key", "tok", "exp", "mid", "grace", "gmid", "act" }) xml->removeAttribute (a);
     xml->writeTo (f);
-    auto& l = licence(); l.licensed = true; l.owner = normEmail (email);
+    auto& l = licence(); l.licensed = false; l.owner = {}; l.online = 0; l.others = {};
     return true;
+}
+
+void ConstellationProcessor::checkOnline()
+{
+    const std::lock_guard<std::mutex> g (licenceLock());
+    auto f = licenceFile();
+    std::unique_ptr<juce::XmlElement> xml (juce::XmlDocument::parse (f));
+    if (xml == nullptr) return;
+    const auto em = normEmail (xml->getStringAttribute ("email")), k = xml->getStringAttribute ("key");
+    if (! verifyKey (em, k)) return;
+    auto& l = licence();
+    if (! psl::act::renewDue (*xml) && l.licensed.load()) return;
+    const auto r = psl::act::activateOnline (*xml, "CONSTELLATION", em, k);
+    xml->writeTo (f);
+    l.licensed = psl::act::allowed (*xml, "CONSTELLATION", em);
+    l.online = r.status == psl::act::Status::full ? 1 : r.status == psl::act::Status::offline ? 2 : 0;
+    l.others = r.machines;
 }
 
 juce::AudioProcessorEditor* ConstellationProcessor::createEditor() { return new ConstellationEditor (*this); }

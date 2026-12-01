@@ -70,7 +70,7 @@ Everything comes **in English**; press **ES** (top right of the plugin and the w
 ## ❓ FAQ
 
 <details><summary><b>How much is it?</b></summary>
-The plugin is <b>complete for 30 days</b>. Then one licence, <b>US$39 once</b>, keeps it working forever: one person, all your computers, Mac and Windows, VST3 and AU, every 1.x update. Buy it from the gold <b>Trial</b> button inside the plugin (PayPal); the key arrives by e-mail. The web version is a free demo. The source code stays public (GPL-3.0).
+The plugin is <b>complete for 30 days</b>. Then one licence, <b>US$39 once</b>, keeps it working forever: one person, up to 2 computers at a time (DEACTIVATE moves it to another), Mac and Windows, VST3 and AU, every 1.x update. Buy it from the gold <b>Trial</b> button inside the plugin (PayPal); the key arrives by e-mail. The web version is a free demo. The source code stays public (GPL-3.0).
 </details>
 <details><summary><b>Surround in Ableton Live?</b></summary>
 Yes. Mix on headphones with <b>3D Phones</b>; then on the SKY (Master) choose 5.1 / 7.1 / 7.1.4, press <b>REC</b> and export as usual: you get a multichannel WAV (Music › Constellation Surround) plus a binaural WAV. In DAWs with surround buses (Logic, Reaper, Cubase/Nuendo…) Constellation also plays live on real speakers.
@@ -105,7 +105,7 @@ hacia el fondo = **profundidad** (nivel, aire, sala y pre-delay, como un escenar
 
 **Exportar surround:** en el CIELO (Master) elige 5.1 / 7.1 / 7.1.4, presiona **REC** y exporta como siempre: sale un WAV multicanal más uno binaural.
 
-**Precio:** el plugin viene **completo 30 días**; después una licencia de **US$39** (un solo pago, todas tus computadoras, Mac y Windows). Se compra desde el botón dorado **Prueba** dentro del plugin (PayPal) y la llave llega por correo. La versión web es una demo gratis.
+**Precio:** el plugin viene **completo 30 días**; después una licencia de **US$39** (un solo pago, hasta 2 computadoras a la vez, Mac y Windows; con DESACTIVAR la pasas a otra). Se compra desde el botón dorado **Prueba** dentro del plugin (PayPal) y la llave llega por correo. La versión web es una demo gratis.
 
 ---
 

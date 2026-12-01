@@ -39,8 +39,9 @@ struct HelpOverlay : juce::Component
 struct LicencePanel : juce::Component
 {
     juce::TextEditor email, key;
-    juce::TextButton buy, activate, close;
+    juce::TextButton buy, activate, close, deact;
     juce::String status; bool ok = false;
+    static bool es() { return Registry::get().globals.lang.load() == 1; }
     std::function<void()> onDone;
     LicencePanel()
     {
@@ -50,17 +51,42 @@ struct LicencePanel : juce::Component
             t->setFont (psl::mono (14));
         }
         key.setMultiLine (true); key.setReturnKeyStartsNewLine (false);
-        for (auto* b : { &buy, &activate, &close }) addAndMakeVisible (*b);
+        for (auto* b : { &buy, &activate, &close, &deact }) addAndMakeVisible (*b);
         buy.setColour (juce::TextButton::buttonOnColourId, psl::C::cyan); buy.setToggleState (true, juce::dontSendNotification);
         activate.setColour (juce::TextButton::buttonOnColourId, psl::C::ink); activate.setColour (juce::TextButton::textColourOnId, psl::C::paper); activate.setToggleState (true, juce::dontSendNotification);
         close.setColour (juce::TextButton::buttonOnColourId, Theme::cyan());
         buy.onClick = [] { juce::URL (kBuyUrl).launchInDefaultBrowser(); };
         activate.onClick = [this]
         {
-            ok = ConstellationProcessor::activate (email.getText(), key.getText());
-            status = ok ? T2 (xActOk) : T2 (xActBad);
-            repaint();
-            if (ok && onDone) onDone();
+            status = psl::act::text ("wait", es()); ok = true; activate.setEnabled (false); repaint();
+            const auto e = email.getText(), k = key.getText();
+            juce::Component::SafePointer<LicencePanel> sp (this);
+            juce::Thread::launch ([sp, e, k]
+            {
+                const auto r = ConstellationProcessor::activate (e, k);
+                juce::MessageManager::callAsync ([sp, r]
+                {
+                    if (sp == nullptr) return;
+                    sp->ok = r.status == psl::act::Status::ok || r.status == psl::act::Status::offline;
+                    sp->status = psl::act::resultText (r, es()); sp->activate.setEnabled (true); sp->refreshTexts();
+                    if (sp->ok && sp->onDone) sp->onDone();
+                });
+            });
+        };
+        deact.onClick = [this]
+        {
+            status = psl::act::text ("wait", es()); deact.setEnabled (false); repaint();
+            juce::Component::SafePointer<LicencePanel> sp (this);
+            juce::Thread::launch ([sp]
+            {
+                const bool done = ConstellationProcessor::deactivate();
+                juce::MessageManager::callAsync ([sp, done]
+                {
+                    if (sp == nullptr) return;
+                    sp->ok = done; sp->status = psl::act::text (done ? "deactOk" : "deactFail", es()); sp->deact.setEnabled (true); sp->refreshTexts();
+                    if (sp->onDone) sp->onDone();
+                });
+            });
         };
         close.onClick = [this] { setVisible (false); };
         refreshTexts();
@@ -68,6 +94,7 @@ struct LicencePanel : juce::Component
     void refreshTexts()
     {
         buy.setButtonText (T2 (xBuy) + "  " + kPrice); activate.setButtonText (T2 (xActivate)); close.setButtonText (T2 (xClose));
+        deact.setButtonText (psl::act::text ("deact", es())); deact.setVisible (ConstellationProcessor::licence().licensed.load());
         email.setTextToShowWhenEmpty (T2 (xEmail), Theme::dim()); key.setTextToShowWhenEmpty (T2 (xKey), Theme::dim());
         repaint();
     }
@@ -99,6 +126,7 @@ struct LicencePanel : juce::Component
         auto row = in.removeFromBottom (38);
         close.setBounds (row.removeFromRight (110)); row.removeFromRight (10);
         activate.setBounds (row.removeFromRight (150));
+        deact.setBounds (row.removeFromLeft (160));
     }
     void mouseDown (const juce::MouseEvent& e) override { if (! box().contains (e.getPosition())) setVisible (false); }
 };
