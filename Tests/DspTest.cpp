@@ -35,6 +35,7 @@ static void shot (juce::AudioProcessor& p, const char* file, std::function<void 
     juce::FileOutputStream os (f); juce::PNGImageFormat().writeImageToStream (img, os);
 }
 
+static bool actOk (const psl::act::Result& r) { return r.status == psl::act::Status::ok || r.status == psl::act::Status::offline; }
 int main()
 {
     juce::ScopedJuceInitialiser_GUI gui;
@@ -149,12 +150,12 @@ int main()
         std::printf ("        trial days left = %d, licensed = %d\n", L.daysLeft.load(), (int) L.licensed.load());
         check (! L.expired(), "fresh install is in the 30-day trial");
         shot (sky, "licence.png", [] (ConstellationEditor& e) { e.showLicence(); });
-        check (! ConstellationProcessor::activate ("someone@example.com", "DEADBEEF-1234"), "a wrong key is rejected");
+        check (! actOk (ConstellationProcessor::activate ("someone@example.com", "DEADBEEF-1234")), "a wrong key is rejected");
         const auto tk = juce::SystemStats::getEnvironmentVariable ("CST_TEST_KEY", {}), te = juce::SystemStats::getEnvironmentVariable ("CST_TEST_EMAIL", {});
         if (tk.isNotEmpty())
         {
-            check (! ConstellationProcessor::activate ("other@example.com", tk), "a key for another e-mail is rejected");
-            check (ConstellationProcessor::activate ("  " + te.toUpperCase() + " ", tk), "a valid key activates (case/space tolerant)");
+            check (! actOk (ConstellationProcessor::activate ("other@example.com", tk)), "a key for another e-mail is rejected");
+            check (actOk (ConstellationProcessor::activate ("  " + te.toUpperCase() + " ", tk)), "a valid key activates (case/space tolerant)");
         }
         else std::printf ("        (no CST_TEST_KEY: activation test skipped)\n");
         if (tk.isNotEmpty()) check (L.licensed.load(), "licence flag set");
