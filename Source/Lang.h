@@ -73,7 +73,7 @@ enum S2
     xEmail, xKey, xActivate, xActOk, xActBad, xExpired, xClose, xHaveKey, xPhonesWarn, kNumStrings2
 };
 inline const char* kPrice = "$39 USD";
-inline const char* kBuyUrl = "https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=drophlex%40gmail.com&item_name=CONSTELLATION%20licence%20(send%20your%20e-mail)&amount=39.00&currency_code=USD&no_shipping=1";
+inline const char* kBuyUrl = "https://licencias.polarissoundlab.com/buy/CONSTELLATION";
 
 inline juce::String T2 (int key)
 {
@@ -82,7 +82,7 @@ inline juce::String T2 (int key)
         "SKY must be on the Master", "Trial: %d days left", "Buy licence", "Licensed", "CONSTELLATION licence",
         "Every feature is unlocked for 30 days. After that the stars stay visible but the audio passes through untouched until you activate a licence.\n\n"
         "One licence = one person, up to 2 computers at a time (DEACTIVATE frees one), Mac and Windows, VST3 and AU, every 1.x update.\n\n"
-        "1. Press BUY (PayPal, %s).  2. You receive your key by e-mail at the address you paid with (usually the same day).  3. Paste e-mail and key here and press ACTIVATE.",
+        "1. Press BUY (PayPal, %s).  2. Your key appears on screen the moment you pay, for the e-mail you paid with.  3. Paste e-mail and key here and press ACTIVATE.",
         "E-mail", "Licence key", "ACTIVATE", "Activated - thank you for supporting Polaris Sound Lab!", "That key does not match this e-mail. Copy it again, with no spaces missing.",
         "Trial ended - audio is bypassed. Get a licence to keep mixing.", "Close", "I have a key",
         "3D PHONES ON - headphone preview. Turn it OFF before exporting your release (Spotify / DistroKid)."
@@ -92,7 +92,7 @@ inline juce::String T2 (int key)
         "El CIELO debe estar en el Master", "Prueba: quedan %d d\xc3\xad" "as", "Comprar licencia", "Con licencia", "Licencia de CONSTELLATION",
         "Todo est\xc3\xa1 desbloqueado durante 30 d\xc3\xad" "as. Despu\xc3\xa9s las estrellas siguen visibles pero el audio pasa sin procesar hasta que actives una licencia.\n\n"
         "Una licencia = una persona, hasta 2 computadoras a la vez (DESACTIVAR libera una), Mac y Windows, VST3 y AU, todas las actualizaciones 1.x.\n\n"
-        "1. Presiona COMPRAR (PayPal, %s).  2. Recibes tu llave por correo en la direcci\xc3\xb3n con la que pagaste (normalmente el mismo d\xc3\xad" "a).  3. Pega correo y llave aqu\xc3\xad y presiona ACTIVAR.",
+        "1. Presiona COMPRAR (PayPal, %s).  2. Tu llave aparece en pantalla en cuanto pagas, para el correo con el que pagaste.  3. Pega correo y llave aqu\xc3\xad y presiona ACTIVAR.",
         "Correo", "Llave de licencia", "ACTIVAR", "Activada. \xc2\xa1Gracias por apoyar a Polaris Sound Lab!", "Esa llave no corresponde a este correo. C\xc3\xb3piala otra vez completa.",
         "Termin\xc3\xb3 la prueba: el audio pasa sin procesar. Consigue una licencia para seguir mezclando.", "Cerrar", "Tengo una llave",
         "3D AUD\xc3\x8d" "FONOS ENCENDIDO - vista para aud\xc3\xad" "fonos. Ap\xc3\xa1galo antes de exportar tu lanzamiento (Spotify / DistroKid)."
