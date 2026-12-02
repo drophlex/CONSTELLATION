@@ -39,8 +39,8 @@ Everything comes **in English**; press **ES** (top right of the plugin and the w
 
 <img src="docs/images/plugin-es.png" width="430" align="right" alt="The plugin">
 
-1. Download **CONSTELLATION-macOS.zip** or **CONSTELLATION-Windows.zip** from the **[latest release](https://github.com/drophlex/CONSTELLATION/releases/latest)**.
-2. Mac: right-click **install-mac.command** → **Open**. Windows: double-click **install-windows.bat** → **Yes**.
+1. Download **CONSTELLATION-macOS.pkg** or **CONSTELLATION-Windows-Setup.exe** from the **[latest release](https://github.com/drophlex/CONSTELLATION/releases/latest)**.
+2. Double-click it and follow the installer (VST3 on Windows, VST3 + AU on Mac). If Windows says *protected your PC*: **More info → Run anyway**.
 3. Live → **Settings → Plug-Ins** → *Use VST3 Plug-in System Folders* → **Rescan**.
 4. Put **Constellation (VST3)** last on every track (**★ STAR**) and one more on the **Master** (**✦ SKY**).
 5. SKY → **Auto-Mix** → *Funk / Disco* → **Apply** → **Untangle**. Drag the stars. **?** = quick guide · **ES** = Spanish.
@@ -93,7 +93,7 @@ Zero latency. Each star is light: a few filters, a small room and the analysis b
 hacia el fondo = **profundidad** (nivel, aire, sala y pre-delay, como un escenario real). Todo viene en inglés; el botón **ES** lo pasa a español.
 
 - 🎹 **Plugin (Mac y Windows, cualquier DAW, hecho para Ableton):** descarga el [último release](https://github.com/drophlex/CONSTELLATION/releases/latest).
-  Mac: clic derecho en **install-mac.command** › **Abrir**. Windows: doble clic en **install-windows.bat**. En Live activa *Usar carpetas de sistema VST3* y re-escanea.
+  Descarga **CONSTELLATION-macOS.pkg** o **CONSTELLATION-Windows-Setup.exe**, doble clic y sigue el instalador. En Live activa *Usar carpetas de sistema VST3* y re-escanea.
 - ▶ **Probar ahora en el navegador:** https://drophlex.github.io/CONSTELLATION/ (compu o celular, sin instalar nada; suelta tus audios para agregar estrellas).
 - 📘 **Manual en español:** [PDF](manual/Constellation-Manual-ES.pdf) · [inglés + español](manual/Constellation-Manual-EN-ES.pdf).
 
