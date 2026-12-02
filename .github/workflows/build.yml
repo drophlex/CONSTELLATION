@@ -35,33 +35,51 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel 4
 
-      - name: Package (macOS)
-        if: matrix.name == 'macOS'
+      - name: Signing certificates (macOS, only when the Apple Developer secrets exist)
+        if: matrix.name == 'macOS' && env.MAC_CERTS_P12 != ''
+        env:
+          MAC_CERTS_P12: ${{ secrets.MAC_CERTS_P12 }}
+          MAC_CERTS_PASSWORD: ${{ secrets.MAC_CERTS_PASSWORD }}
         run: |
-          mkdir -p dist/CONSTELLATION-macOS
-          cp -R build/Constellation_artefacts/Release/VST3/Constellation.vst3 dist/CONSTELLATION-macOS/
-          cp -R build/Constellation_artefacts/Release/AU/Constellation.component dist/CONSTELLATION-macOS/
-          codesign --force --deep -s - dist/CONSTELLATION-macOS/Constellation.vst3
-          codesign --force --deep -s - dist/CONSTELLATION-macOS/Constellation.component
-          cp installer/install-mac.command dist/CONSTELLATION-macOS/
-          chmod +x dist/CONSTELLATION-macOS/install-mac.command
-          cp manual/*.pdf dist/CONSTELLATION-macOS/
-          cd dist && ditto -c -k --keepParent CONSTELLATION-macOS CONSTELLATION-macOS.zip
+          echo "$MAC_CERTS_P12" | base64 --decode > certs.p12
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import certs.p12 -k build.keychain -P "$MAC_CERTS_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productbuild
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ci build.keychain
+          rm certs.p12
 
-      - name: Package (Windows)
+      - name: Package (macOS) — CONSTELLATION-macOS.pkg
+        if: matrix.name == 'macOS'
+        env:
+          MAC_APP_IDENTITY: ${{ secrets.MAC_APP_IDENTITY }}
+          MAC_PKG_IDENTITY: ${{ secrets.MAC_PKG_IDENTITY }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+        run: |
+          mkdir -p dist stage
+          cp -R build/Constellation_artefacts/Release/VST3/Constellation.vst3 stage/
+          cp -R build/Constellation_artefacts/Release/AU/Constellation.component stage/
+          bash installer/make-pkg.sh CONSTELLATION "$(cat VERSION | tr -d '[:space:]')" com.polarissoundlab.constellation stage dist/CONSTELLATION-macOS.pkg
+
+      - name: Package (Windows) — CONSTELLATION-Windows-Setup.exe
         if: matrix.name == 'Windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist/CONSTELLATION-Windows | Out-Null
-          Copy-Item -Recurse build/Constellation_artefacts/Release/VST3/Constellation.vst3 dist/CONSTELLATION-Windows/
-          Copy-Item installer/install-windows.bat dist/CONSTELLATION-Windows/
-          Copy-Item manual/*.pdf dist/CONSTELLATION-Windows/
-          Compress-Archive -Path dist/CONSTELLATION-Windows -DestinationPath dist/CONSTELLATION-Windows.zip
+          New-Item -ItemType Directory -Force -Path stage, dist | Out-Null
+          Copy-Item -Recurse build/Constellation_artefacts/Release/VST3/Constellation.vst3 stage/
+          Copy-Item manual/Constellation-Manual-EN.pdf, manual/Constellation-Manual-ES.pdf stage/
+          $v = (Get-Content VERSION -Raw).Trim()
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /Qp "/DAppName=CONSTELLATION" "/DAppVer=$v" "/DBundle=Constellation.vst3" "/DStage=$PWD\stage" "/DAppGuid={{dd05b916-e99d-40be-81cd-4b1dd1f6f637}" "/DOutName=CONSTELLATION-Windows-Setup" "/DManualEN=Constellation-Manual-EN.pdf" "/DManualES=Constellation-Manual-ES.pdf" "/O$PWD\dist" installer/windows.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - uses: actions/upload-artifact@v4
         with:
           name: CONSTELLATION-${{ matrix.name }}
-          path: dist/*.zip
+          path: |
+            dist/*.pkg
+            dist/*.exe
 
       - name: Read version
         id: ver
@@ -76,15 +94,17 @@ jobs:
           name: CONSTELLATION ${{ steps.ver.outputs.v }}
           target_commitish: ${{ github.sha }}
           make_latest: true
-          files: dist/*.zip
+          files: |
+            dist/*.pkg
+            dist/*.exe
           overwrite_files: true
           body: |
             ✦ **CONSTELLATION ${{ steps.ver.outputs.v }}** — mix by moving stars. 30-day full trial, then a US$39 licence.
 
-            **macOS** (Apple Silicon + Intel): download `CONSTELLATION-macOS.zip`, unzip, right-click `install-mac.command` → Open.
-            **Windows 10/11**: download `CONSTELLATION-Windows.zip`, unzip, double-click `install-windows.bat` → Yes.
-            Then Ableton → Settings → Plug-Ins → *Use VST3 Plug-in System Folders* → Rescan. Manuals (EN / ES / EN+ES) are inside each zip.
+            **macOS** (Apple Silicon + Intel): download `CONSTELLATION-macOS.pkg` and double-click it. It installs the VST3 and the AU.
+            **Windows 10/11**: download `CONSTELLATION-Windows-Setup.exe` and double-click it (if Windows shows "protected your PC": *More info → Run anyway*).
+            Then rescan plug-ins in your DAW (Ableton: Settings → Plug-Ins → *Use VST3 Plug-in System Folders* → Rescan). Manuals: links in the README.
 
-            **macOS** (Apple Silicon + Intel): descarga `CONSTELLATION-macOS.zip`, descomprime, clic derecho en `install-mac.command` → Abrir.
-            **Windows 10/11**: descarga `CONSTELLATION-Windows.zip`, descomprime, doble clic en `install-windows.bat` → Sí.
-            Luego Ableton → Configuración → Plug-Ins → *Usar carpetas de sistema VST3* → Re-escanear. Los manuales (EN / ES / EN+ES) vienen dentro de cada zip.
+            **macOS** (Apple Silicon + Intel): descarga `CONSTELLATION-macOS.pkg` y dale doble clic. Instala el VST3 y el AU.
+            **Windows 10/11**: descarga `CONSTELLATION-Windows-Setup.exe` y dale doble clic (si Windows dice "protegió tu PC": *Más información → Ejecutar de todas formas*).
+            Luego vuelve a escanear plugins en tu DAW (Ableton: Configuración → Plug-Ins → *Usar carpetas de sistema VST3* → Re-escanear).
